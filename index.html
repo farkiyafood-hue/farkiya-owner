@@ -56,6 +56,7 @@ button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;cursor:poin
 .error{color:#b00020;font-size:13px}
 .sound{width:100%;background:#e6bd70;color:#111;padding:13px;font-size:14px;margin-top:6px}
 .sound.on{background:#e1f5e8;color:#237442}
+.sound.wait{background:#fff0d5;color:#94600a;border:1px solid #f0cf8a}
 .alert{background:#fff0d5;color:#94600a;border:1px solid #f0cf8a;padding:13px;border-radius:12px;margin-top:12px;font-weight:bold;text-align:center;cursor:pointer}
 .histlink{display:block;text-align:center;background:#171717;color:#d5b36a;text-decoration:none;padding:13px;border-radius:12px;font-weight:bold;font-size:14px;margin-top:10px}
 .order.pending{border-left:5px solid #e6a100}
@@ -74,7 +75,11 @@ button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;cursor:poin
 </header>
 
 <main>
-  <section id="loginBox" class="login">
+  <section id="authCheck" class="login">
+    <p style="margin:0;text-align:center;color:#888">⏳ Check ho raha hai...</p>
+  </section>
+
+  <section id="loginBox" class="login hidden">
     <h3>Owner Login</h3>
     <p>अपने Owner अकाउंट से लॉगिन करें।</p>
     <input id="email" type="email" placeholder="Owner Email" autocomplete="username">
@@ -121,6 +126,15 @@ button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;cursor:poin
   </section>
 </main>
 
+<script>
+window.__authTimer = setTimeout(function () {
+  var e = document.getElementById('authCheck');
+  if (e && !e.classList.contains('hidden')) {
+    e.innerHTML = '<p style="margin:0;text-align:center;color:#b00020">Page load nahi ho paya. Internet check karke page refresh karein.</p>';
+  }
+}, 10000);
+</script>
+
 <script type="module">
 import { auth, db } from "/farkiya-food-junction../assets/firebase.js";
 import {
@@ -141,6 +155,7 @@ import {
 
 const OWNER_UID = "mah6Z86Va7fVcZXCPD2cZHJpxpf2";
 
+const authCheck = document.getElementById("authCheck");
 const loginBox = document.getElementById("loginBox");
 const dashboard = document.getElementById("dashboard");
 const loginError = document.getElementById("loginError");
@@ -167,33 +182,84 @@ setInterval(() => {
   }
 }, 30000);
 
-/* ---------- Notification: beep, vibrate, title flash ---------- */
-let audioCtx = null, soundOn = false, wakeLock = null, flashTimer = null;
+/* ---------- Sound: ON hone ke baad yaad rahega ---------- */
+const SOUND_KEY = "farkiya_sound";
+let soundOn = false;
+try { soundOn = localStorage.getItem(SOUND_KEY) === "1"; } catch (e) {}
+
+let audioCtx = null, wakeLock = null, flashTimer = null;
 const baseTitle = document.title;
 
+function saveSound() {
+  try { localStorage.setItem(SOUND_KEY, soundOn ? "1" : "0"); } catch (e) {}
+}
+
+function isRunning() {
+  return !!audioCtx && audioCtx.state === "running";
+}
+
 function drawSoundBtn() {
-  soundBtn.classList.toggle("on", soundOn);
-  soundBtn.textContent = soundOn
-    ? "🔔 Sound ON hai (band karne ke liye dabayein)"
-    : "🔔 Sound ON karein (naye order par beep)";
+  const running = isRunning();
+  soundBtn.classList.toggle("on", soundOn && running);
+  soundBtn.classList.toggle("wait", soundOn && !running);
+  soundBtn.textContent = !soundOn
+    ? "🔔 Sound ON karein (naye order par beep)"
+    : running
+      ? "🔔 Sound ON hai (band karne ke liye dabayein)"
+      : "🔔 Sound ON hai — chalu karne ke liye yahan ek baar tap karein";
+}
+
+function ensureAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  if (!audioCtx) {
+    audioCtx = new AC();
+    audioCtx.onstatechange = drawSoundBtn;
+  }
+  return true;
+}
+
+async function unlockAudio() {
+  if (!ensureAudio()) return;
+  try { await audioCtx.resume(); } catch (e) {}
+  drawSoundBtn();
+}
+
+/* Page naya khulne par browser ek tap maangta hai: screen par kahin bhi tap karo */
+async function unlockHandler() {
+  await unlockAudio();
+  if (isRunning()) {
+    ["pointerdown", "touchend", "click", "keydown"].forEach(ev =>
+      document.removeEventListener(ev, unlockHandler, true)
+    );
+  }
+}
+function armUnlock() {
+  ["pointerdown", "touchend", "click", "keydown"].forEach(ev =>
+    document.addEventListener(ev, unlockHandler, true)
+  );
 }
 
 function beep() {
   if (!audioCtx) return;
-  const t = audioCtx.currentTime;
-  [0, 0.35, 0.7].forEach(off => {
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = "sine";
-    o.frequency.value = 880;
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    g.gain.setValueAtTime(0.0001, t + off);
-    g.gain.exponentialRampToValueAtTime(0.5, t + off + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.28);
-    o.start(t + off);
-    o.stop(t + off + 0.3);
-  });
+  const play = () => {
+    const t = audioCtx.currentTime;
+    [0, 0.35, 0.7].forEach(off => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "sine";
+      o.frequency.value = 880;
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.0001, t + off);
+      g.gain.exponentialRampToValueAtTime(0.5, t + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.28);
+      o.start(t + off);
+      o.stop(t + off + 0.3);
+    });
+  };
+  if (isRunning()) play();
+  else audioCtx.resume().then(() => { if (isRunning()) play(); }).catch(() => {});
 }
 
 async function keepAwake() {
@@ -209,18 +275,34 @@ function releaseWake() {
   wakeLock = null;
 }
 
-soundBtn.addEventListener("click", async () => {
-  if (!soundOn) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) {
-      audioCtx = audioCtx || new AC();
-      try { await audioCtx.resume(); } catch (e) {}
+function initSound() {
+  drawSoundBtn();
+  if (soundOn) {
+    if (ensureAudio()) {
+      audioCtx.resume().then(drawSoundBtn).catch(() => {});
     }
+    armUnlock();
+    keepAwake();
+  }
+}
+
+soundBtn.addEventListener("click", async () => {
+  if (soundOn && !isRunning()) {
+    /* ON hai par browser ne roka hua hai: pehla tap sirf chalu karega */
+    await unlockAudio();
+    if (isRunning()) beep();
+    keepAwake();
+    return;
+  }
+  if (!soundOn) {
     soundOn = true;
+    saveSound();
+    await unlockAudio();
     beep();
     keepAwake();
   } else {
     soundOn = false;
+    saveSound();
     releaseWake();
   }
   drawSoundBtn();
@@ -244,7 +326,11 @@ alertBox.addEventListener("click", stopFlash);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     stopFlash();
-    if (soundOn) keepAwake();
+    if (soundOn) {
+      unlockAudio();
+      armUnlock();
+      keepAwake();
+    }
   }
 });
 
@@ -278,7 +364,11 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
   await signOut(auth);
 });
 
+/* Firebase jab tak login ki sthiti pakki na kar le, login box nahi dikhega */
 onAuthStateChanged(auth, (user) => {
+  clearTimeout(window.__authTimer);
+  authCheck.classList.add("hidden");
+
   if (stopOrders) {
     stopOrders();
     stopOrders = null;
@@ -291,6 +381,8 @@ onAuthStateChanged(auth, (user) => {
   }
 
   if (user.uid !== OWNER_UID) {
+    loginBox.classList.remove("hidden");
+    dashboard.classList.add("hidden");
     loginError.textContent = "यह अकाउंट Owner अकाउंट नहीं है।";
     signOut(auth);
     return;
@@ -298,7 +390,7 @@ onAuthStateChanged(auth, (user) => {
 
   loginBox.classList.add("hidden");
   dashboard.classList.remove("hidden");
-  drawSoundBtn();
+  initSound();
   listenForOrders();
 });
 
@@ -493,26 +585,4 @@ function renderOrders() {
 
 async function changeStatus(id, status) {
   try {
-    await updateDoc(doc(db, "orders", id), { status });
-  } catch (error) {
-    message.textContent = "Status नहीं बदला। दोबारा कोशिश करें।";
-  }
-}
-
-document.querySelectorAll(".filter button").forEach(button => {
-  button.addEventListener("click", () => {
-    currentFilter = button.dataset.filter;
-    document.querySelectorAll(".filter button").forEach(b =>
-      b.classList.remove("active")
-    );
-    button.classList.add("active");
-    renderOrders();
-  });
-});
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
-}
-</script>
-</body>
-  </html>
+    await updateDoc(doc(db, "orders",
