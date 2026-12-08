@@ -1,0 +1,13 @@
+{
+  "name": "Farkiya Owner Dashboard",
+  "short_name": "Farkiya Owner",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#171717",
+  "theme_color": "#171717",
+  "icons": [
+    { "src": "/farkiya-food-junction../assets/logo.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/farkiya-food-junction../assets/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
