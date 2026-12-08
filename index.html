@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farkiya Owner Dashboard</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#171717">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="/farkiya-food-junction../assets/logo.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Farkiya Owner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f5;color:#202020;font-family:Arial,sans-serif;padding-bottom:30px}
+header{background:#171717;color:white;padding:22px 18px;border-radius:0 0 22px 22px}
+header small{color:#d5b36a}
+header h2{margin:7px 0 3px;font-size:23px}
+header p{margin:0;color:#ccc;font-size:13px}
+main{padding:16px;max-width:650px;margin:auto}
+.login{background:white;padding:20px;border-radius:14px;margin-top:22px}
+input{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:9px;font-size:15px}
+button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;cursor:pointer;font-size:13px}
+.primary{background:#222;color:white;width:100%;margin-top:8px}
+.logout{background:#444;color:white;float:right}
+.section-title{font-size:17px;margin:22px 0 12px}
+.dateline{font-size:12px;color:#888;font-weight:normal}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+.stat,.table-card,.order{background:white;padding:15px;border-radius:14px;border:1px solid #eee}
+.stat.wide{grid-column:span 2}
+.stat span{font-size:12px;color:#777}
+.stat strong{display:block;font-size:25px;margin-top:8px}
+.tables{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+.table-card h3{margin:0 0 7px;font-size:16px}
+.table-card p{margin:0;color:#777;font-size:12px}
+.orders{display:flex;flex-direction:column;gap:12px}
+.order-top{display:flex;justify-content:space-between;gap:8px}
+.order h3{margin:0;font-size:16px}
+.order small{color:#777}
+.order-items{font-size:13px;line-height:1.7;color:#555;margin:12px 0}
+.total{font-weight:bold;font-size:16px}
+.pill{font-size:11px;padding:6px 9px;border-radius:20px;background:#fff0d5;color:#94600a;height:max-content}
+.pill.accepted{background:#e3f1ff;color:#1764a2}
+.pill.completed{background:#e1f5e8;color:#237442}
+.actions{display:flex;gap:8px;margin-top:13px}
+.accept{background:#222;color:white}
+.complete{background:#e7f4eb;color:#237442}
+.filter{display:flex;gap:8px;overflow-x:auto;padding-bottom:5px}
+.filter button{background:#eee;color:#444;white-space:nowrap}
+.filter button.active{background:#222;color:white}
+.empty{text-align:center;background:white;border-radius:14px;padding:25px;color:#888;font-size:13px}
+.note{font-size:12px;color:#888;text-align:center;margin:18px 0}
+.hidden{display:none}
+.error{color:#b00020;font-size:13px}
+.sound{width:100%;background:#e6bd70;color:#111;padding:13px;font-size:14px;margin-top:6px}
+.sound.on{background:#e1f5e8;color:#237442}
+.alert{background:#fff0d5;color:#94600a;border:1px solid #f0cf8a;padding:13px;border-radius:12px;margin-top:12px;font-weight:bold;text-align:center;cursor:pointer}
+.histlink{display:block;text-align:center;background:#171717;color:#d5b36a;text-decoration:none;padding:13px;border-radius:12px;font-weight:bold;font-size:14px;margin-top:10px}
+.order.pending{border-left:5px solid #e6a100}
+.badge{display:inline-block;font-size:12px;font-weight:bold;padding:5px 9px;border-radius:8px;background:#222;color:#fff;margin-top:6px}
+.badge.del{background:#7a3e00}
+.old{display:block;width:max-content;font-size:11px;font-weight:bold;background:#ffe3e0;color:#b00020;padding:4px 8px;border-radius:8px;margin-top:6px}
+.cust{font-size:13px;line-height:1.8;background:#faf6ec;border-radius:10px;padding:10px;margin-top:10px}
+.cust a{color:#1764a2;font-weight:bold;text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <small>FARKIYA FOOD JUNCTION</small>
+  <h2>Owner Dashboard</h2>
+  <p>Restaurant Order Management</p>
+</header>
+
+<main>
+  <section id="loginBox" class="login">
+    <h3>Owner Login</h3>
+    <p>अपने Owner अकाउंट से लॉगिन करें।</p>
+    <input id="email" type="email" placeholder="Owner Email" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="primary" id="loginBtn">Login</button>
+    <p id="loginError" class="error"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <p>लॉगिन: farkiyafood@gmail.com
+      <button class="logout" id="logoutBtn">Logout</button>
+    </p>
+
+    <button class="sound" id="soundBtn">🔔 Sound ON karein (naye order par beep)</button>
+    <div id="alertBox" class="alert hidden"></div>
+    <a class="histlink" href="history.html">📅 Saare Orders — Date wise dekhein</a>
+
+    <h3 class="section-title">Today's Overview <span class="dateline" id="todayLabel"></span></h3>
+    <div class="stats">
+      <div class="stat"><span>Total Orders</span><strong id="totalOrders">0</strong></div>
+      <div class="stat"><span>Pending</span><strong id="pendingCount">0</strong></div>
+      <div class="stat"><span>Accepted</span><strong id="acceptedCount">0</strong></div>
+      <div class="stat"><span>Completed</span><strong id="completedCount">0</strong></div>
+      <div class="stat wide"><span>Aaj ki Bikri (Completed orders)</span><strong id="salesToday">₹0</strong></div>
+    </div>
+
+    <h3 class="section-title">Your Tables</h3>
+    <div class="tables">
+      <div class="table-card"><h3>Table 1</h3><p>4 Chairs</p></div>
+      <div class="table-card"><h3>Table 2</h3><p>4 Chairs</p></div>
+      <div class="table-card"><h3>Table 3</h3><p>2 Chairs</p></div>
+      <div class="table-card"><h3>Table 4</h3><p>2 Chairs</p></div>
+    </div>
+
+    <h3 class="section-title">Aaj ke Orders</h3>
+    <div class="filter">
+      <button class="active" data-filter="All">All</button>
+      <button data-filter="Pending">Pending</button>
+      <button data-filter="Accepted">Accepted</button>
+      <button data-filter="Completed">Completed</button>
+    </div>
+    <div id="orderList" class="orders" style="margin-top:13px"></div>
+    <p id="message" class="note">ऑर्डर लोड हो रहे हैं...</p>
+  </section>
+</main>
+
+<script type="module">
+import { auth, db } from "/farkiya-food-junction../assets/firebase.js";
+import {
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+  collection,
+  query,
+  orderBy,
+  limit,
+  onSnapshot,
+  doc,
+  updateDoc
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const OWNER_UID = "mah6Z86Va7fVcZXCPD2cZHJpxpf2";
+
+const loginBox = document.getElementById("loginBox");
+const dashboard = document.getElementById("dashboard");
+const loginError = document.getElementById("loginError");
+const orderList = document.getElementById("orderList");
+const message = document.getElementById("message");
+const alertBox = document.getElementById("alertBox");
+const soundBtn = document.getElementById("soundBtn");
+
+let orders = [];
+let currentFilter = "All";
+let stopOrders = null;
+let firstLoad = true;
+
+const norm = s => String(s || "").toLowerCase();
+const dayKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+let lastDay = dayKey(new Date());
+
+/* Raat 12 baje din badle to dashboard apne aap naye din par aa jaye */
+setInterval(() => {
+  const k = dayKey(new Date());
+  if (k !== lastDay) {
+    lastDay = k;
+    refreshView();
+  }
+}, 30000);
+
+/* ---------- Notification: beep, vibrate, title flash ---------- */
+let audioCtx = null, soundOn = false, wakeLock = null, flashTimer = null;
+const baseTitle = document.title;
+
+function drawSoundBtn() {
+  soundBtn.classList.toggle("on", soundOn);
+  soundBtn.textContent = soundOn
+    ? "🔔 Sound ON hai (band karne ke liye dabayein)"
+    : "🔔 Sound ON karein (naye order par beep)";
+}
+
+function beep() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  [0, 0.35, 0.7].forEach(off => {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "sine";
+    o.frequency.value = 880;
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(0.0001, t + off);
+    g.gain.exponentialRampToValueAtTime(0.5, t + off + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.28);
+    o.start(t + off);
+    o.stop(t + off + 0.3);
+  });
+}
+
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+function releaseWake() {
+  try { wakeLock && wakeLock.release(); } catch (e) {}
+  wakeLock = null;
+}
+
+soundBtn.addEventListener("click", async () => {
+  if (!soundOn) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) {
+      audioCtx = audioCtx || new AC();
+      try { await audioCtx.resume(); } catch (e) {}
+    }
+    soundOn = true;
+    beep();
+    keepAwake();
+  } else {
+    soundOn = false;
+    releaseWake();
+  }
+  drawSoundBtn();
+});
+
+function flashTitle() {
+  if (flashTimer) return;
+  let on = false;
+  flashTimer = setInterval(() => {
+    on = !on;
+    document.title = on ? "🔔 Naya Order!" : baseTitle;
+  }, 1000);
+}
+function stopFlash() {
+  clearInterval(flashTimer);
+  flashTimer = null;
+  document.title = baseTitle;
+  alertBox.classList.add("hidden");
+}
+alertBox.addEventListener("click", stopFlash);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    stopFlash();
+    if (soundOn) keepAwake();
+  }
+});
+
+function notifyNew(n) {
+  alertBox.textContent = "🔔 " + n + " naya order aaya! (dabakar band karein)";
+  alertBox.classList.remove("hidden");
+  if (soundOn) beep();
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+  flashTitle();
+}
+
+/* ---------- Login ---------- */
+document.getElementById("loginBtn").addEventListener("click", async () => {
+  loginError.textContent = "";
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    loginError.textContent = "Email और Password भरें।";
+    return;
+  }
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    loginError.textContent = "Login नहीं हुआ। Email और Password जाँचें।";
+  }
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  await signOut(auth);
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (stopOrders) {
+    stopOrders();
+    stopOrders = null;
+  }
+
+  if (!user) {
+    loginBox.classList.remove("hidden");
+    dashboard.classList.add("hidden");
+    return;
+  }
+
+  if (user.uid !== OWNER_UID) {
+    loginError.textContent = "यह अकाउंट Owner अकाउंट नहीं है।";
+    signOut(auth);
+    return;
+  }
+
+  loginBox.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  drawSoundBtn();
+  listenForOrders();
+});
+
+/* ---------- Live orders ---------- */
+function listenForOrders() {
+  message.textContent = "ऑर्डर लोड हो रहे हैं...";
+  firstLoad = true;
+
+  const q = query(collection(db, "orders"), orderBy("createdAt", "desc"), limit(200));
+
+  stopOrders = onSnapshot(q, (snapshot) => {
+    let fresh = 0;
+    if (!firstLoad) {
+      snapshot.docChanges().forEach(c => {
+        if (c.type === "added" && !c.doc.metadata.hasPendingWrites) fresh++;
+      });
+    }
+    firstLoad = false;
+
+    orders = snapshot.docs.map(item => ({
+      id: item.id,
+      ...item.data()
+    }));
+
+    message.textContent = "";
+    refreshView();
+    if (fresh) notifyNew(fresh);
+  }, (error) => {
+    message.textContent = "ऑर्डर लोड नहीं हुए। Firebase Rules जाँचें।";
+  });
+}
+
+/* Aaj ke orders + purane wo orders jo abhi pending/accepted hain */
+function split() {
+  const today = dayKey(new Date());
+  const todays = [], old = [];
+  orders.forEach(o => {
+    const d = o.createdAt?.toDate?.();
+    if (!d || dayKey(d) === today) todays.push(o);
+    else if (["pending", "accepted"].includes(norm(o.status))) old.push(o);
+  });
+  return { todays, old, today };
+}
+
+function refreshView() {
+  document.getElementById("todayLabel").textContent =
+    "· " + new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", weekday: "short" });
+  updateStats();
+  renderOrders();
+}
+
+function updateStats() {
+  const { todays } = split();
+  const count = s => todays.filter(o => norm(o.status) === s).length;
+  const sales = todays
+    .filter(o => norm(o.status) === "completed")
+    .reduce((n, o) => n + (Number(o.total) || 0), 0);
+  document.getElementById("totalOrders").textContent = todays.length;
+  document.getElementById("pendingCount").textContent = count("pending");
+  document.getElementById("acceptedCount").textContent = count("accepted");
+  document.getElementById("completedCount").textContent = count("completed");
+  document.getElementById("salesToday").textContent = "₹" + sales.toLocaleString("en-IN");
+}
+
+function line(text) {
+  const d = document.createElement("div");
+  d.textContent = text;
+  return d;
+}
+
+function renderOrders() {
+  const { todays, old, today } = split();
+  const filtered = [...old, ...todays].filter(o =>
+    currentFilter === "All" || norm(o.status) === norm(currentFilter)
+  );
+
+  orderList.replaceChildren();
+
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = currentFilter === "All"
+      ? "आज अभी कोई ऑर्डर नहीं आया है।"
+      : "इस कैटेगरी में अभी कोई ऑर्डर नहीं है।";
+    orderList.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(o => {
+    const status = norm(o.status);
+    const isDelivery = o.type === "delivery";
+    const d = o.createdAt?.toDate?.();
+    const isOld = !!d && dayKey(d) !== today;
+
+    const card = document.createElement("div");
+    card.className = "order " + status;
+
+    const top = document.createElement("div");
+    top.className = "order-top";
+
+    const heading = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = "Order #" + o.id.slice(0, 5).toUpperCase();
+    const when = document.createElement("small");
+    when.textContent = d
+      ? d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+      : "";
+    const badge = document.createElement("div");
+    badge.className = "badge" + (isDelivery ? " del" : "");
+    if (isDelivery) {
+      badge.textContent = "🛵 Delivery";
+    } else {
+      const tb = o.table ?? o.tableNumber ?? "—";
+      badge.textContent = "🍽️ Table " + tb + (o.chair ? " · Chair " + o.chair : "");
+    }
+    heading.append(title, when, badge);
+
+    if (isOld) {
+      const tag = document.createElement("span");
+      tag.className = "old";
+      tag.textContent = "⚠️ Purana order — abhi tak pura nahi hua";
+      heading.appendChild(tag);
+    }
+
+    const pill = document.createElement("span");
+    pill.className = "pill " + status;
+    pill.textContent = status ? status.charAt(0).toUpperCase() + status.slice(1) : "Unknown";
+    top.append(heading, pill);
+    card.appendChild(top);
+
+    if (isDelivery) {
+      const cust = document.createElement("div");
+      cust.className = "cust";
+      cust.appendChild(line("👤 " + (o.name || "")));
+      const ph = document.createElement("div");
+      ph.append("📞 ");
+      const a = document.createElement("a");
+      const digits = String(o.phone || "").replace(/\D/g, "");
+      a.href = "tel:" + digits;
+      a.textContent = digits || "—";
+      ph.appendChild(a);
+      cust.appendChild(ph);
+      cust.appendChild(line("📍 " + (o.address || "")));
+      card.appendChild(cust);
+    }
+
+    const items = document.createElement("div");
+    items.className = "order-items";
+    if (Array.isArray(o.items)) {
+      o.items.forEach(item => {
+        if (typeof item === "string") {
+          items.appendChild(line(item));
+        } else {
+          const q = item.qty || item.quantity || 1;
+          const p = Number(item.price) || 0;
+          items.appendChild(line(
+            (item.name || item.title || "Item") + " × " + q + (p ? " = ₹" + p * q : "")
+          ));
+        }
+      });
+    }
+
+    const total = document.createElement("div");
+    total.className = "total";
+    total.textContent = "Total: ₹" + (o.total ?? 0) + " · 💵 Cash";
+
+    card.append(items, total);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    if (status === "pending") {
+      const accept = document.createElement("button");
+      accept.className = "accept";
+      accept.textContent = "Accept Order";
+      accept.addEventListener("click", () => changeStatus(o.id, "accepted"));
+      actions.appendChild(accept);
+    }
+
+    if (status === "accepted") {
+      const complete = document.createElement("button");
+      complete.className = "complete";
+      complete.textContent = "Mark Completed";
+      complete.addEventListener("click", () => changeStatus(o.id, "completed"));
+      actions.appendChild(complete);
+    }
+
+    card.appendChild(actions);
+    orderList.appendChild(card);
+  });
+}
+
+async function changeStatus(id, status) {
+  try {
+    await updateDoc(doc(db, "orders", id), { status });
+  } catch (error) {
+    message.textContent = "Status नहीं बदला। दोबारा कोशिश करें।";
+  }
+}
+
+document.querySelectorAll(".filter button").forEach(button => {
+  button.addEventListener("click", () => {
+    currentFilter = button.dataset.filter;
+    document.querySelectorAll(".filter button").forEach(b =>
+      b.classList.remove("active")
+    );
+    button.classList.add("active");
+    renderOrders();
+  });
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+  </html>
