@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test</title>
+</head>
+<body style="font-family:Arial;padding:16px;line-height:1.8">
+<h3>Farkiya Dashboard Test</h3>
+<pre id="out" style="white-space:pre-wrap;font-size:15px">Test chal raha hai...</pre>
+<script type="module">
+const out = document.getElementById("out");
+out.textContent = "";
+const log = t => { out.textContent += t + "\n"; };
+const msg = e => (e && e.message) ? e.message : String(e);
+
+log("1. Page chala: OK");
+
+let mod = null;
+try {
+  mod = await import("/farkiya-food-junction../assets/firebase.js");
+  log("2. firebase.js load hui: OK");
+  log("   naam: " + Object.keys(mod).join(", "));
+} catch (e) {
+  log("2. firebase.js load NAHI hui: " + msg(e));
+}
+
+if (mod && mod.auth) {
+  try {
+    const a = await import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js");
+    log("3. firebase-auth load: OK");
+    await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error("10 second me jawab nahi aaya")), 10000);
+      a.onAuthStateChanged(mod.auth, u => {
+        clearTimeout(t);
+        log("4. Login ki sthiti mili: " + (u ? "login hai" : "login nahi hai"));
+        res();
+      });
+    });
+  } catch (e) {
+    log("3/4. Dikkat: " + msg(e));
+  }
+}
+log("Khatam.");
+</script>
+</body>
+</html>
