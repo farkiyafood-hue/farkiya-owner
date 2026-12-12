@@ -75,9 +75,7 @@ button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;cursor:poin
 </header>
 
 <main>
-  <section id="authCheck" class="login">
-    <p style="margin:0;text-align:center;color:#888">⏳ Check ho raha hai...</p>
-  </section>
+  <section id="authCheck" class="hidden"></section>
 
   <section id="loginBox" class="login hidden">
     <h3>Owner Login</h3>
@@ -127,13 +125,13 @@ button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;cursor:poin
 </main>
 
 <script>
-window.__authTimer = setTimeout(function () {
-  var e = document.getElementById('authCheck');
-  if (e && !e.classList.contains('hidden')) {
-    e.innerHTML = '<p style="margin:0;text-align:center;color:#b00020">Page load nahi ho paya. Internet check karke page refresh karein.</p>';
-  }
-}, 10000);
+(function () {
+  var known = false;
+  try { known = localStorage.getItem("farkiya_owner_in") === "1"; } catch (e) {}
+  document.getElementById(known ? "dashboard" : "loginBox").classList.remove("hidden");
+})();
 </script>
+<script type="module" src="flag.js"></script>
 <script type="module" src="app.js"></script>
 </body>
-    </html>
+</html>
